@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My 2027 Journey</title>
+<meta name="claude:search" content="A private journal and dashboard for 2027. Write daily entries with photos, tick habits, track seven goals, review each month and back everything up. Light, calm diary and habit tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f7f8fa;--card:#fff;--ink:#17233a;--mut:#667086;--line:#e4e7ee;--acc:#2f5d8c;--soft:#e8eff7;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.2;margin:0 0 10px}h1{font-size:34px}h2{font-size:22px}
+a{color:var(--acc);text-decoration:none}
+nav{position:fixed;inset:0 auto 0 0;width:200px;padding:24px 14px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+nav b{font:500 21px Newsreader,serif;padding:0 10px 18px}nav a{padding:8px 10px;border-radius:8px;color:var(--mut);white-space:nowrap}nav a.on{background:var(--soft);color:var(--ink);font-weight:600}
+main{margin-left:200px;padding:32px;max-width:1240px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px #17233a08;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.grid>.card{margin:0}.grid{margin-bottom:16px}
+.mut{color:var(--mut)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:block;margin:10px 0;font-weight:500}
+input,textarea,select{display:block;width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;margin-top:4px;font-weight:400}
+textarea{min-height:78px;resize:vertical}
+.chk{display:flex;gap:9px;align-items:center;margin:6px 0;font-weight:400}.chk input{width:18px;height:18px;margin:0;accent-color:var(--acc);flex:none}
+button,.btn{font:600 14px Figtree,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 14px;cursor:pointer;display:inline-block}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{height:7px;background:var(--soft);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));gap:4px;margin-top:14px}
+.year a{aspect-ratio:1;border-radius:50%;background:var(--line)}.year a.past{background:#b7c4d6}.year a.has{background:var(--acc)}.year a.now{outline:2px solid var(--ink);outline-offset:1px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.cal a{padding:12px 0;border:1px solid var(--line);border-radius:8px;color:var(--ink)}.cal a.has{background:var(--soft);border-color:var(--acc)}.cal a.now{font-weight:600;border:2px solid var(--ink)}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in}
+svg{width:100%;height:auto;display:block}text{fill:var(--mut);font-size:10px}
+#save{position:fixed;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:6px 12px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none}
+dialog{border:0;border-radius:12px;padding:12px;max-width:94vw;background:var(--card);color:var(--ink)}dialog img{max-width:100%;max-height:78vh;display:block}
+@media(max-width:760px){nav{position:sticky;top:env(safe-area-inset-top,0);flex-direction:row;overflow-x:auto;width:auto;padding:8px;border:0;border-bottom:1px solid var(--line);z-index:5}nav b{display:none}main{margin:0;padding:16px}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav id="nav"></nav><main id="app">Opening your journal…</main><div id="save" role="status"></div><dialog id="zoom"></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MON='January February March April May June July August September October November December'.split(' ');
+const iso=d=>d.toISOString().slice(0,10),DAYS=Array.from({length:365},(_,i)=>iso(new Date(Date.UTC(2027,0,i+1))));
+const now=()=>{const d=new Date();return iso(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())))};
+const elapsed=()=>DAYS.filter(d=>d<=now()).length;
+const today=()=>now()<DAYS[0]?DAYS[0]:now()>DAYS[364]?DAYS[364]:now();
+const nice=d=>new Date(d+'T00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+const HAB={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha',quran:'Quran reading',hadith:'Hadith learning',meditate:'Meditation',journal:'Journaling',study:'Studying',review:'Trading review',workout:'Workout',walk:'Walking',biz:'Business learning or work',private1:'Private habit 1',private2:'Private habit 2'};
+const G=[
+['Spiritual growth','Deepen my relationship with Allah and be consistent in Deen.','fajr dhuhr asr maghrib isha quran hadith','Pray all five daily prayers consistently|Read the Quran with Urdu translation|Learn authentic Hadith regularly|Begin praying Tahajjud'],
+['Mental growth','Build a calm, strong and focused mind; manage overthinking and anxiety.','meditate journal','Meditate regularly|Journal and reflect daily|Handle overthinking with a clear routine|Improve focus and self-control'],
+['Physical growth','Build a strong, athletic physique with better nutrition.','workout walk','Train at home consistently|Walk regularly|Hit my protein intake|Visible change in body composition'],
+['Financial growth','Trade with discipline and work towards financial independence.','review','Written trading strategy followed|Risk rules kept for a full month|Backtest and review performance|A consistently profitable quarter'],
+['Academic growth','Finish first-year Commerce with better grades.','study','Complete the syllabus|Practise Mathematics weekly|Finish past papers and revisions|Sit exams well prepared'],
+['Business growth','Validate an idea, launch around June or July, reach $1,000+ monthly recurring revenue.','biz','Research and validate an idea|Launch the business|First paying customer|$1,000 monthly recurring revenue'],
+['Self-discipline','Build long-term self-control.','private1 private2','Know my main triggers|Set up replacement activities|30 days clean|90 days clean']];
+// [key,label,type]; types: t long text, i text, n number, y yes/no
+const SEC=[
+['My day','happened:What happened today?|where:Where did I go?|who:Who did I meet?|experience:What did I experience?'],
+['Spiritual progress','#fajr dhuhr asr maghrib isha quran hadith|tahajjud:Tahajjud:y|spirit:Notes'],
+['Mental health','mental:How was my mental state?|mood:Mood:Great,Good,Calm,Flat,Anxious,Low,Angry|stress:Stress level (1–10):n|thinking:What was I thinking about?|self:What did I learn about myself?|#meditate journal'],
+['Education','subjects:Subjects studied:i|hours:Hours:n|done:What did I complete?|improve:What do I need to improve?|#study'],
+['Trading and finance','traded:Did I trade today?:y|pnl:Profit or loss ($):n|trades:Number of trades:n|rules:Did I follow my rules?:y|tlesson:What did I learn?|#review'],
+['Fitness','#workout walk|exercises:Exercises performed|nutrition:Nutrition|physical:Physical progress'],
+['Business','work:What did I work on?|bprog:Progress made|ideas:New ideas|revenue:Sales revenue today ($):n|next:Next steps|#biz'],
+['Self-discipline','#private1 private2|triggers:What triggered me?|urges:How did I handle urges?|better:What can I improve?'],
+['Daily reflection','best:Best moment of today|win:Biggest achievement|mistake:Biggest mistake|g1:Grateful for (1):i|g2:Grateful for (2):i|g3:Grateful for (3):i|learned:What did I learn today?|p1:Priority 1 for tomorrow:i|p2:Priority 2:i|p3:Priority 3:i|final:Final thoughts']];
+const REV=['Biggest achievements','Biggest failures','Best memories','Spiritual progress','Mental progress','Physical progress','Academic progress','Financial and trading progress','Business progress','Self-discipline progress','Lessons learned','What I want to improve next month'];
+const QUOTES=['Small deeds done consistently outlast great ones done once.','Begin again. That is part of the work.','Honest records beat perfect ones.','You are building this one day at a time.','Discipline is a promise kept quietly.'];
+
+let DB,data={},timers={},ch=window.BroadcastChannel&&new BroadcastChannel('j2027');
+const req=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
+const store=m=>DB.transaction('kv',m).objectStore('kv');
+async function load(){const s=store('readonly'),[k,v]=await Promise.all([req(s.getAllKeys()),req(s.getAll())]);data=Object.fromEntries(k.map((x,i)=>[x,v[i]]))}
+function toast(m,keep){const s=$('#save');s.textContent=m;s.style.opacity=1;clearTimeout(s.t);if(!keep)s.t=setTimeout(()=>s.style.opacity=0,1400)}
+async function write(k){clearTimeout(timers[k]);delete timers[k];try{const t=DB.transaction('kv','readwrite');k in data?t.objectStore('kv').put(data[k],k):t.objectStore('kv').delete(k);await new Promise((a,b)=>{t.oncomplete=a;t.onabort=t.onerror=()=>b(t.error)});ch&&ch.postMessage(k);toast('Saved')}catch(e){toast('Not saved. Storage may be full; export a backup.',1)}}
+const queue=k=>{clearTimeout(timers[k]);timers[k]=setTimeout(()=>write(k),350)},flush=()=>Object.keys(timers).forEach(write);
+const entries=()=>Object.keys(data).filter(k=>k[0]=='d').sort().map(k=>({d:k.slice(2),f:{},h:{},pics:[],...data[k]})).filter(e=>has(e.d));
+const E=d=>data['d:'+d],has=d=>{const e=E(d);return !!e&&(Object.values(e.f||{}).some(Boolean)||e.pics?.length>0)},pct=(a,b)=>b?Math.round(a/b*100):0,bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const rate=(days,keys)=>pct(days.reduce((s,d)=>s+keys.filter(k=>E(d)?.h?.[k]).length,0),days.length*keys.length);
+const past=()=>DAYS.slice(0,elapsed()),month=m=>past().filter(d=>+d.slice(5,7)==m);
+const gHab=i=>G[i][2].split(' '),gPct=i=>{const m=ms(i);return pct(m.filter(x=>x.done).length,m.length)};
+const ms=i=>data['g:'+i]?.ms||G[i][3].split('|').map(t=>({t,done:false}));
+// Streak counts completed days; a single missed day pauses it, two in a row end it. Today unfinished is not a miss.
+function streak(k){let run=0,miss=0,best=0;for(const d of past()){if(E(d)?.h?.[k]){run++;miss=0;best=Math.max(best,run)}else if(d!=now()&&++miss>1)run=0}return[run,best]}
+function chart(vals,labels){const max=Math.max(1,...vals.map(Math.abs)),neg=vals.some(v=>v<0),base=neg?60:110,h=neg?48:92,w=600/vals.length;return`<svg viewBox="0 0 600 130" role="img">${vals.map((v,i)=>{const n=Math.abs(v)/max*h;return`<rect x="${i*w+w*.2}" y="${v<0?base:base-n}" width="${w*.6}" height="${n}" rx="3" fill="${v<0?'#b9605a':'var(--acc)'}"><title>${esc(labels[i])}: ${Math.round(v*100)/100}</title></rect><text x="${i*w+w/2}" y="126" text-anchor="middle">${esc(labels[i])}</text>`}).join('')}</svg>`}
+const sum=(es,k)=>es.reduce((s,e)=>s+(+e.f[k]||0),0),money=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString();
+const field=(r,path,label,type='t')=>{const [a,b]=path.split('.'),v=b?data[r]?.[a]?.[b]:data[r]?.[a],at=`data-r="${r}" data-k="${path}"`;
+if(type=='c')return`<label class="chk"><input type="checkbox" ${at} ${v?'checked':''}>${esc(label)}</label>`;
+if(type=='t')return`<label>${label}<textarea ${at}>${esc(v)}</textarea></label>`;
+if(type=='i'||type=='n')return`<label>${label}<input type="${type=='n'?'number':'text'}" step="any" ${at} value="${esc(v)}"></label>`;
+return`<label>${label}<select ${at}>${['',...(type=='y'?['Yes','No']:type.split(','))].map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select></label>`};
+const card=(t,b)=>`<section class="card">${t?`<h2>${t}</h2>`:''}${b}</section>`;
+const list=es=>es.length?es.map(e=>`<a class="card" style="display:block;color:inherit" href="#day-${e.d}"><h3>${esc(e.f.title||'Untitled day')}</h3><div class="mut">${nice(e.d)}${e.f.rating?`, rated ${esc(e.f.rating)}/10`:''}</div><div>${esc(String(e.f.happened||e.f.final||'').slice(0,140))}</div></a>`).join(''):'<p class="mut">No entries here yet. Open any date in the calendar to write one.</p>';
+const gallery=(es,edit)=>`<div class="pics">${es.flatMap(e=>e.pics.map((p,i)=>`<figure style="margin:0"><img src="${esc(p.src)}" alt="${esc(p.cap||'Memory from '+e.d)}">${edit?`<input aria-label="Caption" placeholder="Add a caption" data-r="d:${e.d}" data-cap="${i}" value="${esc(p.cap)}"><div class="row"><label class="btn">Replace<input type="file" accept="image/*" hidden data-pic="${e.d}" data-i="${i}"></label><button data-rm="${i}" data-d="${e.d}">Remove</button></div>`:`<figcaption><a href="#day-${e.d}">${e.d}</a> ${esc(p.cap)}</figcaption>`}</figure>`)).join('')}</div>`;
+const goalCards=()=>`<div class="grid">${G.map((g,i)=>`<a class="card" href="#goal-${i}" style="color:inherit"><h3>${g[0]}</h3><div class="mut">${g[1]}</div>${bar(gPct(i))}<small>${gPct(i)}% of milestones, ${rate(month(+today().slice(5,7)),gHab(i))}% habits this month</small></a>`).join('')}</div>`;
+const monthVals=keys=>MON.map((_,i)=>rate(month(i+1),keys)),short=MON.map(m=>m.slice(0,3));
+
+const V={
+home(){const n=elapsed(),done=Math.max(0,n-(now()<=DAYS[364]?1:0)),t=today(),es=entries(),m=+t.slice(5,7);
+return`<h1>${now()<DAYS[0]?'Your year starts soon':'Welcome back'}</h1><p class="mut">${new Date().toDateString()}${n&&now()<=DAYS[364]?`, day ${n} of 365`:''}</p>
+${card('',`<div class="row"><h2 style="margin:0">${done} days completed, ${365-done} remaining</h2></div>${bar(pct(done,365))}<div class="year">${DAYS.map(d=>`<a href="#day-${d}" title="${d}" aria-label="${d}" class="${has(d)?'has':d<now()?'past':''} ${d==now()?'now':''}"></a>`).join('')}</div><p><a class="btn pri" href="#day-${t}">${has(t)?'Continue':'Write'} ${now()<DAYS[0]?'day one':'today’s entry'}</a></p><i class="mut">${QUOTES[new Date().getDate()%5]}</i>`)}
+<div class="grid">${card('Today’s habits',`<h1>${rate([t],Object.keys(HAB))}%</h1>${bar(rate([t],Object.keys(HAB)))}<a href="#habits">Tick habits</a>`)}${card(MON[m-1]+' so far',`<p>${month(m).filter(has).length} entries<br>${rate(month(m),Object.keys(HAB))}% habit completion</p>`)}</div>
+<h2>Seven goals</h2>${goalCards()}<h2>Recent entries</h2>${list(es.slice(-3).reverse())}`},
+day(d){if(!DAYS.includes(d))d=today();const r='d:'+d,i=DAYS.indexOf(d),e=data[r];
+return`<div class="row">${i?`<a class="btn" href="#day-${DAYS[i-1]}">Previous</a>`:''}${i<364?`<a class="btn" href="#day-${DAYS[i+1]}">Next</a>`:''}</div><h1 style="margin-top:14px">${nice(d)}</h1><p class="mut">Day ${i+1} of 365. Changes save as you type.</p>
+${card('',field(r,'f.title','Title','i')+field(r,'f.rating','Day rating','1,2,3,4,5,6,7,8,9,10'))}
+${SEC.map(([name,spec])=>card(name,spec.split('|').map(s=>{if(s[0]=='#')return s.slice(1).split(' ').map(h=>field(r,'h.'+h,HAB[h],'c')).join('');const[k,l,ty]=s.split(':');return field(r,'f.'+k,l,ty)}).join('')+(name[0]=='T'&&name[1]=='r'?`<label class="btn">Add chart screenshots<input type="file" accept="image/*" multiple hidden data-pic="${d}" data-chart="1"></label>`:''))).join('')}
+${card('Memories and pictures',`<p><label class="btn pri">Add pictures<input type="file" accept="image/*" multiple hidden data-pic="${d}"></label></p>${e?gallery([{d,pics:e.pics||[]}],1):''}`)}
+${e?`<button data-del="${d}">Delete this entry</button>`:''}`},
+calendar(m){m=+m||+today().slice(5,7);const ds=DAYS.filter(d=>+d.slice(5,7)==m),off=(new Date(ds[0]).getUTCDay()+6)%7;
+return`<h1>2027 calendar</h1><div class="row">${short.map((s,i)=>`<a class="btn ${i+1==m?'pri':''}" href="#calendar-${i+1}">${s}</a>`).join('')}</div><br>${card(MON[m-1],`<div class="cal">${'Mon Tue Wed Thu Fri Sat Sun'.split(' ').map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(off)}${ds.map(d=>`<a href="#day-${d}" class="${has(d)?'has':''} ${d==now()?'now':''}">${+d.slice(8)}</a>`).join('')}</div><p class="mut">Shaded dates have an entry.</p>`)}`},
+habits(d){if(!DAYS.includes(d))d=today();const keys=Object.keys(HAB),wk=past().slice(-7);
+return`<h1>Habits</h1>${card('',`<label>Date<input type="date" id="hd" min="2027-01-01" max="2027-12-31" value="${d}"></label>${keys.map(k=>field('d:'+d,'h.'+k,HAB[k],'c')).join('')}<h3>${rate([d],keys)}% done this day</h3>`)}
+<div class="grid">${card('Last 7 days',chart(wk.map(x=>rate([x],keys)),wk.map(x=>x.slice(5))))}${card('By month (%)',chart(monthVals(keys),short))}</div>
+${card('Streaks and consistency','<p class="mut">One missed day pauses a streak. Two in a row start a new one. Your best is always kept.</p>'+keys.map(k=>{const[c,b]=streak(k),m=month(+today().slice(5,7));return`<div><b>${HAB[k]}</b> <span class="mut">streak ${c}, best ${b}, week ${rate(wk,[k])}%, month ${rate(m,[k])}%, year ${rate(past(),[k])}%</span>${bar(rate(m,[k]))}</div>`}).join(''))}`},
+goals:()=>`<h1>My seven goals</h1>${goalCards()}`,
+goal(i){i=G[i]?+i:0;const g=G[i],r='g:'+i;
+return`<h1>${g[0]}</h1><p class="mut">${g[1]}</p>${card('Milestones',`<b>${gPct(i)}% complete</b>${bar(gPct(i))}${ms(i).map((m,j)=>`<label class="chk"><input type="checkbox" data-ms="${j}" data-g="${i}" ${m.done?'checked':''}>${esc(m.t)}</label>`).join('')}<div class="row"><input id="nm" placeholder="New milestone" style="flex:1"><button data-add="${i}">Add milestone</button></div>`)}
+${card('Related habits',gHab(i).map(h=>`<div>${HAB[h]}: ${rate(past(),[h])}% this year, streak ${streak(h)[0]}</div>`).join(''))}${card('Monthly habit history (%)',chart(monthVals(gHab(i)),short))}
+${card('Notes and reflections',field(r,'notes','Notes')+MON.map((m,j)=>`<details><summary>${m} reflection</summary>${field(r,'log.'+j,m)}</details>`).join(''))}`},
+reviews:()=>`<h1>Monthly reviews</h1><div class="grid">${MON.map((m,i)=>`<a class="card" href="#review-${i+1}"><h3>${m}</h3><span class="mut">${data['m:'+(i+1)]?'Started':'Not written'}, ${rate(month(i+1),Object.keys(HAB))}% habits</span></a>`).join('')}</div>${card('Habit completion by month (%)',chart(monthVals(Object.keys(HAB)),short))}`,
+review(m){m=MON[m-1]?+m:1;const st=n=>{const es=entries().filter(e=>+e.d.slice(5,7)==n);return[es.length,rate(month(n),Object.keys(HAB)),es.filter(e=>e.f.rating).length?(sum(es,'rating')/es.filter(e=>e.f.rating).length).toFixed(1):0,sum(es,'hours'),sum(es,'pnl'),sum(es,'revenue')]},a=st(m),b=m>1?st(m-1):null;
+return`<h1>${MON[m-1]} review</h1>${card('Numbers',['Entries','Habit completion %','Average rating','Study hours','Trading P/L ($)','Revenue ($)'].map((l,i)=>`<div>${l}: <b>${a[i]}</b>${b?` <span class="mut">(${MON[m-2]}: ${b[i]})</span>`:''}</div>`).join(''))}${card('',REV.map((l,i)=>field('m:'+m,'f.'+i,l)).join(''))}`},
+search:()=>`<h1>Search and archive</h1>${card('',`<label>Keyword<input id="q" type="search"></label><div class="row"><label style="flex:1">Month<select id="fm"><option value="">All</option>${MON.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></label><label style="flex:1">Date<input type="date" id="fd"></label><label style="flex:1">Goal<select id="fg"><option value="">All</option>${G.map((g,i)=>`<option value="${i}">${g[0]}</option>`).join('')}</select></label></div>`)}<div id="res"></div>`,
+photos:()=>`<h1>Pictures</h1>${entries().some(e=>e.pics.length)?gallery(entries().reverse()):'<p class="mut">Pictures you add to daily entries appear here.</p>'}`,
+year(){const es=entries(),mv=monthVals(Object.keys(HAB)),top=[...es].sort((a,b)=>(+b.f.rating||0)-(+a.f.rating||0)),best=Math.max(...mv);
+const q=(k,l)=>card(l,top.filter(e=>e.f[k]).slice(0,10).map(e=>`<p><a href="#day-${e.d}">${e.d}</a> ${esc(e.f[k])}</p>`).join('')||'<span class="mut">Nothing recorded yet.</span>');
+const rv=(i,l)=>card(l,MON.map((m,j)=>{const t=data['m:'+(j+1)]?.f?.[i];return t?`<p><b>${m}</b> ${esc(t)}</p>`:''}).join('')||'<span class="mut">Comes from your monthly reviews.</span>');
+return`<h1>2027 year in review</h1><div class="grid">${[['Journal entries',es.length],['Pictures',es.reduce((s,e)=>s+e.pics.length,0)],['Habit completion',rate(past(),Object.keys(HAB))+'%'],['Best month',best?MON[mv.indexOf(best)]:'Not yet'],['Study hours',sum(es,'hours')],['Trades',sum(es,'trades')],['Trading P/L',money(sum(es,'pnl'))],['Revenue',money(sum(es,'revenue'))]].map(([l,v])=>card('',`<h1>${v}</h1><span class="mut">${l}</span>`)).join('')}</div>
+${goalCards()}${card('Trading by month ($)',chart(MON.map((_,i)=>sum(es.filter(e=>+e.d.slice(5,7)==i+1),'pnl')),short))}${card('Revenue by month ($)',chart(MON.map((_,i)=>sum(es.filter(e=>+e.d.slice(5,7)==i+1),'revenue')),short))}
+${card('Habits',Object.keys(HAB).map(k=>`<div>${HAB[k]}: ${rate(past(),[k])}%, best streak ${streak(k)[1]}</div>`).join(''))}${q('win','Biggest achievements')}${q('best','Favourite memories')}${q('learned','Lessons')}${rv(6,'Academic achievements')}${rv(10,'Biggest lessons by month')}
+${card('A letter to my future self',field('letter','text','Write it when you are ready'))}`},
+backup:()=>`<h1>Backup and privacy</h1>${card('Where your journal lives','<p>Everything is stored in this browser on this device. It does <b>not</b> sync to your phone or other computers. Clearing site data, private browsing or losing the device can erase it. Back up every week and keep the file somewhere safe. Backup files are not encrypted, and anyone using this browser can read your journal, so lock your device.</p>'+`<p class="mut">Last backup: ${data.meta?.backup||'never'}</p><p class="mut" id="use"></p>`)}
+${card('Export',`<div class="row"><button class="pri" data-x="json">Download full backup (JSON)</button><select id="bm" aria-label="Month to back up" style="width:auto">${MON.map((m,i)=>`<option value="${i+1}" ${i+1==+today().slice(5,7)?'selected':''}>${m}</option>`).join('')}</select><button data-x="month">Download that month</button><button data-x="md">Download as Markdown</button></div><p class="mut">Backups include your pictures. Only JSON files can be restored.</p>`)}
+${card('Restore','<label class="btn">Choose a backup file<input type="file" id="imp" accept=".json" hidden></label><div id="impmsg"></div>')}`
+};
+const NAV='home:Home|day:Journal|calendar:Calendar|habits:Habits|goals:Goals|reviews:Reviews|search:Search|photos:Pictures|year:Year review|backup:Backup';
+function render(){const h=location.hash.slice(1)||'home',i=h.indexOf('-'),v=i<0?h:h.slice(0,i),arg=i<0?'':h.slice(i+1),view=V[v]?v:'home';
+$('#nav').innerHTML='<b>My 2027 Journey</b>'+NAV.split('|').map(x=>{const[k,l]=x.split(':');return`<a href="#${k}" class="${k==view||k==view+'s'?'on':''}">${l}</a>`}).join('');
+$('#app').innerHTML=V[view](arg);if(view=='search')search();if(view=='backup')navigator.storage?.estimate?.().then(e=>{const u=$('#use');if(u)u.textContent=`Storage used: ${(e.usage/1e6).toFixed(1)} MB of about ${(e.quota/1e9).toFixed(1)} GB allowed`})}
+function search(){const q=$('#q').value.toLowerCase(),m=+$('#fm').value,d=$('#fd').value,g=$('#fg').value;
+const keys=g===''?[]:SEC[[1,2,5,4,3,6,7][g]][1].split('|').filter(s=>s[0]!='#').map(s=>s.split(':')[0]);
+const hit=entries().filter(e=>(!m||+e.d.slice(5,7)==m)&&(!d||e.d==d)&&(g===''||keys.some(k=>e.f[k])||gHab(+g).some(k=>e.h[k]))&&JSON.stringify([e.d,e.f,e.pics.map(p=>p.cap)]).toLowerCase().includes(q));
+const other=q&&!d&&g===''?Object.keys(data).filter(k=>/^[mg]:|^letter/.test(k)&&JSON.stringify(data[k]).toLowerCase().includes(q)&&(!m||k=='m:'+m)):[];
+$('#res').innerHTML=`<p class="mut">${hit.length} entries</p>`+list(hit.reverse())+other.map(k=>`<p><a href="#${k[0]=='m'?'review-'+k.slice(2):k[0]=='g'?'goal-'+k.slice(2):'year'}">Also found in ${k[0]=='m'?MON[k.slice(2)-1]+' review':k[0]=='g'?G[k.slice(2)][0]+' notes':'your letter'}</a></p>`).join('')}
+const rec=r=>data[r]||=r[0]=='d'?{f:{},h:{},pics:[]}:{};
+document.addEventListener('input',ev=>{const t=ev.target,s=t.dataset;
+if(['q','fm','fd','fg'].includes(t.id))return search();
+if(!s.r)return;const r=rec(s.r);
+if(s.cap!==undefined)r.pics[s.cap].cap=t.value;else{const[a,b]=s.k.split('.'),v=t.type=='checkbox'?t.checked:t.value;b?(r[a]||={})[b]=v:r[a]=v}
+queue(s.r)});
+const shrink=file=>createImageBitmap(file).then(b=>{const k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)});
+let pending;
+document.addEventListener('change',async ev=>{const t=ev.target,s=t.dataset;
+if(t.id=='hd')return location.hash='habits-'+t.value;
+if(s.ms!==undefined){const m=ms(+s.g);m[s.ms].done=t.checked;rec('g:'+s.g).ms=m;await write('g:'+s.g);return render()}
+if(s.pic){const r=rec('d:'+s.pic);r.pics||=[];let bad=0;for(const f of t.files){try{const src=await shrink(f);s.i!==undefined?r.pics[s.i].src=src:r.pics.push({src,cap:s.chart?'Trading chart':''})}catch{bad++}}await write('d:'+s.pic);render();if(bad)toast(bad+' picture(s) could not be read. Try JPG or PNG.')}
+if(t.id=='imp'){try{const j=JSON.parse(await t.files[0].text());if(j.app!='j2027')throw 0;
+const ok=Object.entries(j.data).filter(([k,v])=>/^(d:2027-\d\d-\d\d|m:([1-9]|1[0-2])|g:[0-6]|letter|meta)$/.test(k)&&v&&typeof v=='object'&&(v.pics||[]).every(p=>String(p.src).startsWith('data:image/'))&&k!='meta');
+const add=ok.filter(([k])=>!data[k]),diff=ok.filter(([k,v])=>data[k]&&JSON.stringify(data[k])!=JSON.stringify(v));pending={add,diff};
+$('#impmsg').innerHTML=`<p>${add.length} new records, ${diff.length} that differ from what is here.</p><div class="row"><button class="pri" data-imp="add">Add new records only</button>${diff.length?'<button data-imp="all">Add new and replace differing ones</button>':''}</div>`}catch{$('#impmsg').textContent='This is not a My 2027 Journey backup file.'}}});
+async function save(filename,text){const d=window.claude?.use&&await claude.use('downloads');
+if(d)return d.save({filename,data:text});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=filename;a.click()}
+const sure=(b,label)=>{if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent=label;return false};
+document.addEventListener('click',async ev=>{const t=ev.target;
+if(t.tagName=='IMG'){$('#zoom').innerHTML=`<img src="${esc(t.src)}" alt=""><form method="dialog"><button>Close</button></form>`;return $('#zoom').showModal()}
+const b=t.closest('button');if(!b)return;const s=b.dataset;
+if(s.del&&sure(b,'Press again to delete permanently')){clearTimeout(timers['d:'+s.del]);delete data['d:'+s.del];await write('d:'+s.del);render()}
+if(s.rm&&sure(b,'Press again to remove')){data['d:'+s.d].pics.splice(+s.rm,1);await write('d:'+s.d);render()}
+if(s.add){const v=$('#nm').value.trim();if(!v)return;const m=ms(+s.add);m.push({t:v,done:false});rec('g:'+s.add).ms=m;await write('g:'+s.add);render()}
+if(s.imp){if(s.imp=='all'&&!sure(b,'Press again to replace '+pending.diff.length+' records'))return;for(const[k,v]of[...pending.add,...(s.imp=='all'?pending.diff:[])]){data[k]=v;await write(k)}render();toast('Restored')}
+if(s.x){const stamp=now();try{
+if(s.x=='json')await save(`journey-backup-${stamp}.json`,JSON.stringify({app:'j2027',data}));
+else if(s.x=='month'){const m=+$('#bm').value,p='d:2027-'+String(m).padStart(2,'0');await save(`journey-${MON[m-1]}-${stamp}.json`,JSON.stringify({app:'j2027',data:Object.fromEntries(Object.entries(data).filter(([k])=>k[0]!='d'||k.startsWith(p)))}))}
+else{let md='# My 2027 Journey\n';const lab={title:'Title',rating:'Rating'};SEC.forEach(x=>x[1].split('|').forEach(p=>{if(p[0]!='#'){const[k,l]=p.split(':');lab[k]=l}}));
+for(const e of entries()){md+=`\n## ${e.d} ${e.f.title||''}\n`;for(const[k,v]of Object.entries(e.f))if(v)md+=`\n**${lab[k]||k}**: ${v}\n`;md+=`\nHabits done: ${Object.keys(HAB).filter(k=>e.h[k]).map(k=>HAB[k]).join(', ')}\n`;e.pics.forEach(p=>md+=`\n![${p.cap||''}](${p.src})\n`)}
+MON.forEach((m,i)=>{const f=data['m:'+(i+1)]?.f;if(f)md+=`\n## ${m} review\n`+REV.map((l,j)=>f[j]?`\n**${l}**: ${f[j]}\n`:'').join('')});
+G.forEach((g,i)=>{const x=data['g:'+i];if(x)md+=`\n## ${g[0]}\n${ms(i).map(m=>`- [${m.done?'x':' '}] ${m.t}`).join('\n')}\n${x.notes||''}\n${Object.values(x.log||{}).join('\n')}\n`});
+if(data.letter?.text)md+=`\n## Letter to my future self\n${data.letter.text}\n`;await save(`journey-${stamp}.md`,md)}
+if(s.x=='json'){rec('meta').backup=stamp;await write('meta');render()}}catch{toast('Download was not completed.')}}});
+addEventListener('hashchange',()=>{flush();render();scrollTo(0,0)});
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
+(async()=>{try{const o=indexedDB.open('my2027journey',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');DB=await req(o);await load();navigator.storage?.persist?.().catch(()=>{});if(ch)ch.onmessage=async e=>{if(!timers[e.data]){await load();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render()}};render()}catch{$('#app').textContent='This browser is blocking storage, so nothing could be saved. Open the page in a normal (not private) window.'}})();
+</script></body></html>
